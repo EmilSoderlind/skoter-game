@@ -175,7 +175,7 @@
 
   function updateJoystick(event) {
     const bounds = joystick.getBoundingClientRect();
-    const radius = bounds.width * 0.34;
+    const radius = bounds.width * 0.28;
     let x = event.clientX - (bounds.left + bounds.width / 2);
     let y = event.clientY - (bounds.top + bounds.height / 2);
     const distance = Math.hypot(x, y);

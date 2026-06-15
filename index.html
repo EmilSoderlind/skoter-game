@@ -10,7 +10,7 @@
     />
     <title>Fjällspår</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <main class="game-shell">
@@ -50,22 +50,22 @@
           <span><kbd>↑</kbd> Gas</span>
           <span><kbd>↓</kbd> Broms / back</span>
           <span><kbd>←</kbd><kbd>→</kbd> Styr</span>
-          <span class="controls__mobile">Joystick på mobil</span>
+          <span class="controls__mobile">Dra joysticken för att köra</span>
         </div>
         <button id="start-button" type="button">STARTA SKOTERN</button>
       </section>
 
       <div id="touch-controls" class="touch-controls" aria-label="Virtuell joystick">
-        <div id="joystick" class="joystick">
-          <span class="joystick__direction joystick__direction--up">GAS</span>
-          <span class="joystick__direction joystick__direction--down">BACK</span>
-          <div id="joystick-knob" class="joystick__knob"></div>
+        <div id="joystick" class="joystick" role="slider" aria-label="Styr och kör">
+          <div id="joystick-knob" class="joystick__knob" aria-hidden="true">
+            <span>▲</span>
+          </div>
         </div>
       </div>
 
       <p class="sound-note" aria-hidden="true">OCKELBO 300 · TVÅTAKT · SPÅREN FÖRSVINNER ALDRIG</p>
     </main>
 
-    <script src="game.js"></script>
+    <script src="game.js?v=3"></script>
   </body>
 </html>
