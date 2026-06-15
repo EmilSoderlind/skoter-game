@@ -11,6 +11,8 @@
   const locationName = document.querySelector("#location-name");
   const intro = document.querySelector("#intro");
   const startButton = document.querySelector("#start-button");
+  const joystick = document.querySelector("#joystick");
+  const joystickKnob = document.querySelector("#joystick-knob");
 
   const WORLD_SIZE = 5200;
   const TRACK_CHUNK_SIZE = 320;
@@ -38,6 +40,7 @@
   let screenWidth = 0;
   let screenHeight = 0;
   let pixelRatio = 1;
+  const joystickInput = { x: 0, y: 0, pointerId: null };
 
   const rider = {
     x: WORLD_SIZE / 2,
@@ -49,6 +52,12 @@
     steer: 0,
   };
 
+  const lakes = [
+    { x: 920, y: 1900, radiusX: 480, radiusY: 270, angle: -0.28, name: "STORISEN" },
+    { x: 3650, y: 920, radiusX: 390, radiusY: 210, angle: 0.42, name: "KALLSJÖN" },
+    { x: 4100, y: 3450, radiusX: 570, radiusY: 320, angle: -0.18, name: "BLÅISEN" },
+    { x: 2050, y: 4200, radiusX: 300, radiusY: 170, angle: 0.14, name: "LILLTJÄRN" },
+  ];
   const camera = { x: rider.x, y: rider.y };
   const scenery = generateScenery();
   const cabins = [
@@ -62,6 +71,7 @@
     { x: 3920, y: 1450, name: "ISDALEN" },
     { x: 1050, y: 3940, name: "TALLBRANTEN" },
     { x: 4050, y: 3980, name: "VITFJÄLLET" },
+    ...lakes.map((lake) => ({ x: lake.x, y: lake.y, name: lake.name })),
   ];
   mapTrail.width = minimap.width;
   mapTrail.height = minimap.height;
@@ -69,6 +79,17 @@
   function seededRandom(seed) {
     const value = Math.sin(seed * 997.31) * 43758.5453;
     return value - Math.floor(value);
+  }
+
+  function isInsideLake(x, y, lake, margin = 0) {
+    const cosine = Math.cos(-lake.angle);
+    const sine = Math.sin(-lake.angle);
+    const offsetX = x - lake.x;
+    const offsetY = y - lake.y;
+    const localX = offsetX * cosine - offsetY * sine;
+    const localY = offsetX * sine + offsetY * cosine;
+    return (localX * localX) / ((lake.radiusX + margin) ** 2)
+      + (localY * localY) / ((lake.radiusY + margin) ** 2) < 1;
   }
 
   function generateScenery() {
@@ -79,6 +100,7 @@
       const centerDistance = Math.hypot(x - WORLD_SIZE / 2, y - WORLD_SIZE / 2);
       const typeRoll = seededRandom(index * 5 + 8);
       if (centerDistance < 420 && typeRoll < 0.85) continue;
+      if (lakes.some((lake) => isInsideLake(x, y, lake, 50))) continue;
       items.push({
         x,
         y,
@@ -122,16 +144,50 @@
   window.addEventListener("resize", resize);
   startButton.addEventListener("click", startGame);
 
-  document.querySelectorAll("[data-key]").forEach((button) => {
-    const key = button.dataset.key;
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      setKey(key, true);
-    });
-    button.addEventListener("pointerup", () => setKey(key, false));
-    button.addEventListener("pointercancel", () => setKey(key, false));
-  });
+  joystick.addEventListener("pointerdown", beginJoystick);
+  joystick.addEventListener("pointermove", moveJoystick);
+  joystick.addEventListener("pointerup", endJoystick);
+  joystick.addEventListener("pointercancel", endJoystick);
+
+  function beginJoystick(event) {
+    event.preventDefault();
+    joystickInput.pointerId = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    joystick.classList.add("is-active");
+    startGame();
+    updateJoystick(event);
+  }
+
+  function moveJoystick(event) {
+    if (event.pointerId !== joystickInput.pointerId) return;
+    event.preventDefault();
+    updateJoystick(event);
+  }
+
+  function endJoystick(event) {
+    if (event.pointerId !== joystickInput.pointerId) return;
+    joystickInput.pointerId = null;
+    joystickInput.x = 0;
+    joystickInput.y = 0;
+    joystick.classList.remove("is-active");
+    joystickKnob.style.transform = "translate(-50%, -50%)";
+  }
+
+  function updateJoystick(event) {
+    const bounds = joystick.getBoundingClientRect();
+    const radius = bounds.width * 0.34;
+    let x = event.clientX - (bounds.left + bounds.width / 2);
+    let y = event.clientY - (bounds.top + bounds.height / 2);
+    const distance = Math.hypot(x, y);
+    if (distance > radius) {
+      x = (x / distance) * radius;
+      y = (y / distance) * radius;
+    }
+    const deadZone = 0.12;
+    joystickInput.x = Math.abs(x / radius) > deadZone ? x / radius : 0;
+    joystickInput.y = Math.abs(y / radius) > deadZone ? y / radius : 0;
+    joystickKnob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  }
 
   function update(delta) {
     if (!running) return;
@@ -141,15 +197,18 @@
     const right = { x: -forward.y, y: forward.x };
     const forwardSpeed = rider.velocityX * forward.x + rider.velocityY * forward.y;
     const lateralSpeed = rider.velocityX * right.x + rider.velocityY * right.y;
-    const accelerating = keys.has("ArrowUp");
-    const braking = keys.has("ArrowDown");
-    const steer = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+    const joystickThrottle = Math.max(0, -joystickInput.y);
+    const joystickBrake = Math.max(0, joystickInput.y);
+    const accelerating = keys.has("ArrowUp") || joystickThrottle > 0;
+    const braking = keys.has("ArrowDown") || joystickBrake > 0;
+    const keyboardSteer = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+    const steer = keyboardSteer || joystickInput.x;
     const steerEase = 1 - Math.pow(0.00004, delta);
     rider.steer += (steer - rider.steer) * steerEase;
 
     let acceleration = 0;
-    if (accelerating) acceleration = 265;
-    if (braking) acceleration = forwardSpeed > 20 ? -380 : -125;
+    if (accelerating) acceleration = 265 * (keys.has("ArrowUp") ? 1 : joystickThrottle);
+    if (braking) acceleration = (forwardSpeed > 20 ? -380 : -125) * (keys.has("ArrowDown") ? 1 : joystickBrake);
 
     rider.velocityX += forward.x * acceleration * delta;
     rider.velocityY += forward.y * acceleration * delta;
@@ -159,7 +218,9 @@
       rider.angle += steer * (1.25 + speedRatio * 1.05) * delta * Math.sign(forwardSpeed);
     }
 
-    const lateralGrip = Math.max(0, 1 - (4.2 - speedRatio * 2.3) * delta);
+    const onIce = lakes.some((lake) => isInsideLake(rider.x, rider.y, lake, -12));
+    const gripStrength = onIce ? 1.35 : 4.2;
+    const lateralGrip = Math.max(0, 1 - (gripStrength - speedRatio * (onIce ? 0.45 : 2.3)) * delta);
     rider.velocityX -= right.x * lateralSpeed * (1 - lateralGrip);
     rider.velocityY -= right.y * lateralSpeed * (1 - lateralGrip);
 
@@ -436,6 +497,75 @@
     ctx.strokeStyle = "rgba(29,83,100,0.35)";
     ctx.lineWidth = 8;
     ctx.strokeRect(topLeft.x, topLeft.y, WORLD_SIZE, WORLD_SIZE);
+  }
+
+  function drawLakes() {
+    for (const lake of lakes) {
+      if (!isVisible(lake.x, lake.y, Math.max(lake.radiusX, lake.radiusY) + 100)) continue;
+      const point = worldToScreen(lake.x, lake.y);
+      ctx.save();
+      ctx.translate(point.x, point.y);
+      ctx.rotate(lake.angle);
+
+      ctx.fillStyle = "rgba(68,121,139,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(8, 10, lake.radiusX + 24, lake.radiusY + 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#b8dce4";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lake.radiusX + 12, lake.radiusY + 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const iceGradient = ctx.createRadialGradient(
+        -lake.radiusX * 0.25,
+        -lake.radiusY * 0.3,
+        10,
+        0,
+        0,
+        lake.radiusX,
+      );
+      iceGradient.addColorStop(0, "#e7f5f7");
+      iceGradient.addColorStop(0.62, "#c9e5ea");
+      iceGradient.addColorStop(1, "#a9d1da");
+      ctx.fillStyle = iceGradient;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lake.radiusX, lake.radiusY, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.62)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.ellipse(-4, -4, lake.radiusX - 10, lake.radiusY - 10, 0, Math.PI * 1.03, Math.PI * 1.83);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lake.radiusX, lake.radiusY, 0, 0, Math.PI * 2);
+      ctx.clip();
+      drawIceCracks(lake);
+      ctx.fillStyle = "rgba(39,89,106,0.44)";
+      ctx.font = "800 11px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(lake.name, 0, 4);
+      ctx.restore();
+    }
+  }
+
+  function drawIceCracks(lake) {
+    ctx.strokeStyle = "rgba(72,131,148,0.24)";
+    ctx.lineWidth = 1.4;
+    for (let index = 0; index < 12; index += 1) {
+      const seed = lake.x * 0.01 + index * 7;
+      const startX = (seededRandom(seed) - 0.5) * lake.radiusX * 1.35;
+      const startY = (seededRandom(seed + 1) - 0.5) * lake.radiusY * 1.2;
+      const length = 18 + seededRandom(seed + 2) * 50;
+      const angle = seededRandom(seed + 3) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(startX + Math.cos(angle) * length * 0.55, startY + Math.sin(angle) * length * 0.55);
+      ctx.lineTo(startX + Math.cos(angle + 0.18) * length, startY + Math.sin(angle + 0.18) * length);
+      ctx.stroke();
+    }
   }
 
   function drawTracks() {
@@ -743,6 +873,16 @@
       const item = scenery[index];
       mapCtx.fillRect(item.x * scale, item.y * scale, 1.2, 1.2);
     }
+    mapCtx.fillStyle = "rgba(157,218,230,0.72)";
+    for (const lake of lakes) {
+      mapCtx.save();
+      mapCtx.translate(lake.x * scale, lake.y * scale);
+      mapCtx.rotate(lake.angle);
+      mapCtx.beginPath();
+      mapCtx.ellipse(0, 0, lake.radiusX * scale, lake.radiusY * scale, 0, 0, Math.PI * 2);
+      mapCtx.fill();
+      mapCtx.restore();
+    }
     mapCtx.drawImage(mapTrail, 0, 0);
     mapCtx.fillStyle = "#d4493f";
     for (const sign of trailSigns) {
@@ -771,6 +911,7 @@
     ctx.save();
     if (cameraShake > 0) ctx.translate((Math.random() - 0.5) * cameraShake, (Math.random() - 0.5) * cameraShake);
     drawSnow();
+    drawLakes();
     drawTracks();
     drawScenery();
     drawTrailSigns();

@@ -50,17 +50,17 @@
           <span><kbd>↑</kbd> Gas</span>
           <span><kbd>↓</kbd> Broms / back</span>
           <span><kbd>←</kbd><kbd>→</kbd> Styr</span>
+          <span class="controls__mobile">Joystick på mobil</span>
         </div>
         <button id="start-button" type="button">STARTA SKOTERN</button>
       </section>
 
-      <div id="touch-controls" class="touch-controls" aria-label="Pekkontroller">
-        <button data-key="ArrowLeft" aria-label="Styr vänster">←</button>
-        <div>
-          <button data-key="ArrowUp" aria-label="Gasa">↑</button>
-          <button data-key="ArrowDown" aria-label="Bromsa eller backa">↓</button>
+      <div id="touch-controls" class="touch-controls" aria-label="Virtuell joystick">
+        <div id="joystick" class="joystick">
+          <span class="joystick__direction joystick__direction--up">GAS</span>
+          <span class="joystick__direction joystick__direction--down">BACK</span>
+          <div id="joystick-knob" class="joystick__knob"></div>
         </div>
-        <button data-key="ArrowRight" aria-label="Styr höger">→</button>
       </div>
 
       <p class="sound-note" aria-hidden="true">OCKELBO 300 · TVÅTAKT · SPÅREN FÖRSVINNER ALDRIG</p>
