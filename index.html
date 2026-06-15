@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071724" />
+    <meta
+      name="description"
+      content="Fjällspår - ett top-down snöskoterspel med permanenta spår i snön."
+    />
+    <title>Fjällspår</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="game" aria-label="Fjällspår, ett snöskoterspel"></canvas>
+
+      <section class="brand" aria-hidden="true">
+        <span class="brand__kicker">NORRLAND / FREE RIDE</span>
+        <h1>FJÄLLSPÅR</h1>
+      </section>
+
+      <section class="hud hud--stats" aria-label="Spelstatistik">
+        <div class="speed">
+          <span id="speed-value">0</span>
+          <small>KM/H</small>
+        </div>
+        <div class="stats-row">
+          <span>SPÅR <strong id="track-distance">0 m</strong></span>
+          <span>TID <strong id="ride-time">00:00</strong></span>
+        </div>
+      </section>
+
+      <section class="hud hud--location" aria-hidden="true">
+        <span class="location-dot"></span>
+        <div>
+          <small>FRI KÖRNING</small>
+          <strong id="location-name">FROSTMYREN</strong>
+        </div>
+      </section>
+
+      <canvas id="minimap" class="minimap" width="180" height="180" aria-label="Minikarta"></canvas>
+
+      <section id="intro" class="intro">
+        <p class="intro__eyebrow">MOTORN ÄR VARM</p>
+        <h2>Lämna ditt spår.</h2>
+        <p>Kör en orange Ockelbo 300 över fjället. Följ gamla spår för att märka upp en skoterled.</p>
+        <div class="controls">
+          <span><kbd>↑</kbd> Gas</span>
+          <span><kbd>↓</kbd> Broms / back</span>
+          <span><kbd>←</kbd><kbd>→</kbd> Styr</span>
+        </div>
+        <button id="start-button" type="button">STARTA SKOTERN</button>
+      </section>
+
+      <div id="touch-controls" class="touch-controls" aria-label="Pekkontroller">
+        <button data-key="ArrowLeft" aria-label="Styr vänster">←</button>
+        <div>
+          <button data-key="ArrowUp" aria-label="Gasa">↑</button>
+          <button data-key="ArrowDown" aria-label="Bromsa eller backa">↓</button>
+        </div>
+        <button data-key="ArrowRight" aria-label="Styr höger">→</button>
+      </div>
+
+      <p class="sound-note" aria-hidden="true">OCKELBO 300 · TVÅTAKT · SPÅREN FÖRSVINNER ALDRIG</p>
+    </main>
+
+    <script src="game.js"></script>
+  </body>
+</html>
